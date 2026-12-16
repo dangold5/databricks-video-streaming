@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Databricks — Real-time video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Teal palette */
+    --dk-teal:#00A19A;
+    --dk-deep:#00615C;
+    --dk-aqua:#1FDFD5;
+    --dk-tint:#E6F7F6;
+    --dk-night:#0E2E2C;
+    --dk-night-2:#0A2321;
+    --ink:#3B3D3E;
+    --muted:#6B7280;
+    --bg:#F5F8F8;
+    --card:#FFFFFF;
+    --line:#E3EBEA;
+    --warn:#B45309;
+    --warn-bg:#FEF6E7;
+    --risk:#BE123C;
+    --risk-bg:#FDECEF;
+    --shadow:0 1px 2px rgba(14,46,44,.05),0 8px 24px rgba(14,46,44,.07);
+    --shadow-lg:0 12px 40px rgba(14,46,44,.14);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:80px}
+  body{
+    font-family:'DM Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.6;font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Space Grotesk','DM Sans',sans-serif;letter-spacing:-.015em;font-weight:500}
+  a{color:inherit}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+  .content-wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+  /* ---------- NAV ---------- */
+  nav{position:sticky;top:0;z-index:50;background:rgba(14,46,44,.93);
+    backdrop-filter:saturate(140%) blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .nav-in{display:flex;align-items:center;justify-content:center;gap:16px;height:56px}
+  .nav-brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:500;font-family:'Space Grotesk';white-space:nowrap;font-size:13.5px}
+  .nav-dot{width:20px;height:20px;background:var(--dk-teal);border-radius:6px;display:inline-block;flex:0 0 auto;box-shadow:0 0 0 4px rgba(0,161,154,.2)}
+  .nav-links{display:flex;gap:1px;flex-wrap:wrap;justify-content:center}
+  .nav-links a{color:#BFD3D1;text-decoration:none;font-size:12.5px;padding:6px 9px;border-radius:9px;white-space:nowrap;transition:.18s}
+  .nav-links a:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-links .sep{width:1px;background:rgba(255,255,255,.15);margin:6px 6px}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:radial-gradient(1100px 480px at 82% -10%,rgba(0,161,154,.38),transparent 60%),
+               linear-gradient(160deg,var(--dk-night) 0%,var(--dk-night-2) 100%);
+    color:#fff;padding:64px 0 86px;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(560px 280px at 10% 110%,rgba(31,223,213,.14),transparent 60%)}
+  .hero .wrap{position:relative;z-index:2;max-width:920px}
+  .prepared{font-size:14px;color:#CFE0DE;margin-bottom:22px}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+    padding:5px 13px;border-radius:999px;font-size:12.5px;color:#E3EFEE;margin-bottom:20px}
+  .hero h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin-bottom:14px}
+  .hero .sub{font-size:clamp(16px,2vw,19px);color:#D3E4E2}
+  .hero-cta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;text-decoration:none;font-weight:500;
+    padding:11px 20px;border-radius:11px;font-size:14.5px;transition:.2s;cursor:pointer;border:none;font-family:inherit}
+  .btn-primary{background:var(--dk-teal);color:#fff;box-shadow:0 8px 24px rgba(0,161,154,.35)}
+  .btn-primary:hover{background:var(--dk-deep);transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+  .btn-ghost:hover{background:rgba(255,255,255,.15)}
+  .intro-box{margin-top:32px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid var(--dk-aqua);border-radius:13px;padding:16px 20px;max-width:800px}
+  .intro-box p{color:#E3EFEE;font-size:15px}
+
+  /* ---------- OVERVIEW STRIP ---------- */
+  .overview{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 24px;margin-top:-44px;position:relative;z-index:5}
+  .overview h3{font-size:16px;margin-bottom:12px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FBFDFD;text-decoration:none;display:block;transition:.18s}
+  a.tile:hover{border-color:var(--dk-teal);background:#fff}
+  .tile .k{font-family:'Space Grotesk';font-size:13px;color:var(--dk-teal)}
+  .tile .q{font-family:'Space Grotesk';font-size:17px;color:var(--dk-night);line-height:1.3;margin-top:2px}
+  .tile .a{font-size:13.5px;color:var(--muted);margin-top:6px}
+  .tile .n{font-family:'Space Grotesk';font-size:30px;color:var(--dk-deep);line-height:1.1}
+  .tile .who{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+  /* ---------- PART HEADINGS ---------- */
+  .part{margin:48px 0 4px;display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .part .lbl{font-family:'Space Grotesk';font-size:12.5px;color:var(--dk-teal);text-transform:uppercase;letter-spacing:.08em}
+  .part h2{font-size:24px;color:var(--dk-night)}
+  .part-lead{color:var(--muted);font-size:15px;margin-top:10px;max-width:780px}
+
+  /* ---------- SECTIONS / CARDS ---------- */
+  section.block{padding:24px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;transition:.25s}
+  .card:hover{box-shadow:var(--shadow-lg)}
+  .card-head{display:flex;gap:14px;padding:20px 24px 16px;align-items:flex-start}
+  .num-badge{font-size:12px;font-weight:500;color:#fff;background:var(--dk-deep);border-radius:8px;
+    padding:3px 9px;font-family:'Space Grotesk';flex:0 0 auto;margin-top:3px}
+  .num-badge.alt{background:var(--dk-teal)}
+  .card h3{font-size:19px;color:var(--dk-night)}
+  .card .tagline{color:var(--muted);font-size:15px;margin-top:3px}
+  .card-text{padding:0 24px 18px;font-size:15px}
+  .card-text p + p{margin-top:8px}
+  .card-text > * + .benefit,.card-text > * + .note,.card-text > * + table{margin-top:14px}
+
+  .diagram{margin:4px 0 6px;border:1px solid var(--line);border-radius:12px;background:#FBFDFD;padding:10px}
+  .diagram svg{display:block;width:100%;height:auto}
+  .diagram svg text{font-family:'DM Sans',system-ui,sans-serif}
+  .caption{font-size:13px;color:var(--muted);margin-top:8px}
+
+  .toggle{margin:0 24px 20px;width:calc(100% - 48px);background:#F6FAFA;border:1px solid var(--line);
+    border-radius:11px;padding:11px 15px;display:flex;align-items:center;gap:10px;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.18s;font-family:inherit;text-align:left}
+  .toggle:hover{background:var(--dk-tint);border-color:#cfe5e3}
+  .toggle .chev{transition:transform .25s;font-size:11px;color:var(--muted)}
+  .toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .panel{max-height:0;overflow:hidden;transition:max-height .4s ease;padding:0 24px}
+  .panel-in{padding:0 0 22px}
+
+  ol.steps{list-style:none;counter-reset:step;display:grid;gap:10px}
+  ol.steps li{counter-increment:step;position:relative;padding:11px 14px 11px 46px;background:#FBFDFD;
+    border:1px solid var(--line);border-radius:10px;font-size:14.5px}
+  ol.steps li:before{content:counter(step);position:absolute;left:12px;top:10px;width:24px;height:24px;
+    background:var(--dk-teal);color:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-family:'Space Grotesk'}
+  ul.plain{list-style:none;display:grid;gap:8px}
+  ul.plain li{padding-left:18px;position:relative;font-size:14.5px}
+  ul.plain li:before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:2px;background:var(--dk-teal)}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FBFDFD}
+  .opt h4{font-family:'Space Grotesk';font-weight:500;font-size:15.5px;color:var(--dk-night);margin-bottom:6px}
+  .opt ul.plain li{font-size:14px}
+
+  code{background:#EDF4F3;color:var(--dk-deep);padding:1px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .code-block{background:var(--dk-night-2);color:#8FF0E8;border-radius:11px;padding:15px 18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;margin-top:14px;white-space:pre}
+  .code-block .c{color:#6FA8A3}
+
+  .benefit{background:var(--dk-tint);border:1px solid #BFE6E3;border-radius:11px;padding:12px 16px;font-size:14.5px}
+  .benefit .lbl{color:var(--dk-deep);font-weight:600}
+  .note{margin-top:12px;background:#F6F8F8;border:1px solid var(--line);border-radius:11px;padding:11px 16px;font-size:13.5px;color:var(--muted)}
+
+  .tbl-wrap{overflow-x:auto}
+  table.cov{width:100%;border-collapse:collapse;font-size:14px}
+  table.cov th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}
+  table.cov td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cov tr:last-child td{border-bottom:none}
+  table.cmp th:first-child,table.cmp td:first-child{color:var(--muted);width:150px}
+  table.cmp th.rec{color:var(--dk-deep)}
+  table.cmp td.rec{background:#F3FBFA}
+  .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .pill.yes{background:var(--dk-tint);color:var(--dk-deep)}
+  .pill.cond{background:var(--warn-bg);color:var(--warn)}
+  .pill.no{background:var(--risk-bg);color:var(--risk)}
+
+  .refs{margin-top:16px}
+  .refs .t-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+  .refs a{display:inline-block;text-decoration:none;font-size:13px;color:var(--dk-deep);background:#F2F7F7;
+    border:1px solid var(--line);padding:6px 11px;border-radius:9px;margin:0 6px 6px 0;transition:.18s}
+  .refs a:hover{background:#fff;border-color:var(--dk-teal)}
+
+  /* ---------- RECOMMENDATION ---------- */
+  .reco{margin-top:24px;background:linear-gradient(135deg,var(--dk-deep),#00807A);color:#fff;border-radius:var(--radius);padding:24px 26px;box-shadow:var(--shadow)}
+  .reco h3{font-size:19px;color:#fff;margin-bottom:8px}
+  .reco p{color:#DDF3F1;font-size:15px}
+  .reco p + p{margin-top:8px}
+  .reco .qs{margin-top:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:12px}
+  .reco .qs .t{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#A9E3DF;margin-bottom:6px}
+  .reco ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  .reco li{font-size:14px;color:#EAF8F7;padding-left:14px;position:relative}
+  .reco li:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:2px;background:var(--dk-aqua)}
+
+  /* ---------- TO CONFIRM ---------- */
+  .reserves{background:var(--dk-night);color:#fff;padding:38px 0;margin-top:40px;border-radius:22px}
+  .reserves .wrap{max-width:920px}
+  .reserves h2{font-size:22px;color:#fff}
+  .reserves p.lead{color:#B6CCCA;margin-top:6px;font-size:15px;max-width:680px}
+  .reserves ul{list-style:none;margin-top:18px;display:grid;gap:9px}
+  .reserves li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:12px 16px;font-size:14px;color:#D6E6E4}
+  .reserves li span{color:#fff}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:44px 0 56px;text-align:center}
+  .foot-cta{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px;max-width:620px;margin:0 auto}
+  .foot-logo{display:inline-flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-size:18px;color:var(--dk-night);margin-bottom:12px}
+  .foot-cta p{color:var(--muted);font-size:15px;max-width:460px;margin:0 auto}
+  .foot-cta .small{font-size:12.5px;color:#9AAEAC;margin-top:12px}
+
+  @media(max-width:760px){
+    .nav-brand span.full{display:none}
+    .nav-links .sep{display:none}
+    .tiles,.two,.reco ul{grid-template-columns:1fr}
+    .hero{padding:48px 0 80px}
+    .reserves{border-radius:0}
+    table.cov:not(.cmp) th:nth-child(3),table.cov:not(.cmp) td:nth-child(3){display:none}
+  }
+  @media print{
+    nav,.hero-cta,.toggle{display:none}
+    .panel{max-height:none!important}
+    .card{break-inside:avoid;box-shadow:none}
+  }
+
+  /* ---------- ADDITIONS ---------- */
+  .tiles.tiles-4{grid-template-columns:repeat(4,1fr)}
+  .tiles-4 .n{font-size:24px}
+  table.cov td a{color:var(--dk-deep);font-weight:500;text-decoration:none}
+  table.cov td a:hover{text-decoration:underline}
+  .card-text a{color:var(--dk-deep)}
+  @media(max-width:760px){.tiles.tiles-4{grid-template-columns:1fr 1fr}}
+</style>
+
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <div class="nav-brand"><span class="nav-dot"></span><span class="full">Databricks<span class="cust"> · <span data-cfg="customer">Your company</span></span></span></div>
+    <div class="nav-links">
+      <a href="#pipeline">Pipeline</a>
+      <a href="#encoding">Encoding</a>
+      <a href="#transport">Transport</a>
+      <a href="#state">State</a>
+      <a href="#latency">Latency</a>
+      <span class="sep"></span>
+      <a href="#records">Mismatch</a>
+      <a href="#around">Around the path</a>
+      <a href="#patterns">Patterns</a>
+      <a href="#loop">Capture loop</a>
+      <a href="#confirm">To confirm</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="prepared">Prepared for <span data-cfg="for">your engineering and research teams</span><span class="cust"> · <span data-cfg="customer">Your company</span></span></p>
+    <div class="eyebrow">Real-time video · world models</div>
+    <h1>Live video, and where Databricks fits</h1>
+    <p class="sub">How a live video pipeline works, why it doesn't map onto record streaming or request–response serving, and five patterns that put Databricks around the live path</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#pipeline">Start with the fundamentals</a>
+      <button class="btn btn-ghost" id="expandAll">Expand all details</button>
+    </div>
+    <div class="intro-box">
+      <p>A video-AI or world-model provider watches a live feed, say smart glasses on a factory floor, and returns advice to an operator in a fraction of a second. The live path is a stateful, compressed media session. Databricks is built for records, tables and request–response endpoints. The two meet well, but not at the same point: the live path stays on media infrastructure, and Databricks takes the data, telemetry, training and governance around it.</p>
+    </div>
+  </div>
+</header>
+
+<div class="content-wrap">
+
+  <div class="overview">
+    <h3>Four ideas</h3>
+    <div class="tiles tiles-4">
+      <a class="tile" href="#pipeline"><div class="k">1 · Live path</div><div class="q">Video is a session, not a series of records</div><div class="a">Encoded, chained frames over WebRTC, with state per stream</div></a>
+      <a class="tile" href="#records"><div class="k">2 · Mismatch</div><div class="q">Why it doesn't drop into Spark or an endpoint</div><div class="a">Record streams and stateless HTTPS calls</div></a>
+      <a class="tile" href="#patterns"><div class="k">3 · Patterns</div><div class="q">Five ways to combine them</div><div class="a">From a hybrid split to the edge</div></a>
+      <a class="tile" href="#loop"><div class="k">4 · Loop</div><div class="q">Every session improves the model</div><div class="a">Latents, events and feedback, governed</div></a>
+    </div>
+  </div>
+
+  <!-- ===================== PART 1 ===================== -->
+  <div class="part"><span class="lbl">Part 1</span><h2>How live video works</h2></div>
+  <p class="part-lead">The fundamentals, independent of any vendor. Each one explains a constraint that shows up later.</p>
+
+  <section class="block" id="pipeline">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">1</span>
+        <div><h3>The live pipeline, end to end</h3><p class="tagline">Seven stages from a lens to an operator's screen</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 230" role="img" aria-label="Live video pipeline from capture to event">
+            <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="12.5" text-anchor="middle">
+              <rect x="10" y="40" width="118" height="70" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="69" y="70" fill="#0E2E2C">Capture</text><text x="69" y="90" font-size="10.5" fill="#6B7280">camera, glasses</text>
+              <rect x="146" y="40" width="118" height="70" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="205" y="70" fill="#0E2E2C">Encode</text><text x="205" y="90" font-size="10.5" fill="#6B7280">H.264 / H.265</text>
+              <rect x="282" y="40" width="118" height="70" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="341" y="70" fill="#0E2E2C">Transport</text><text x="341" y="90" font-size="10.5" fill="#6B7280">WebRTC, RTP/UDP</text>
+              <rect x="418" y="40" width="118" height="70" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="477" y="70" fill="#0E2E2C">SFU</text><text x="477" y="90" font-size="10.5" fill="#00615C">forwards packets</text>
+              <rect x="554" y="40" width="118" height="70" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="613" y="70" fill="#0E2E2C">Decode</text><text x="613" y="90" font-size="10.5" fill="#6B7280">once per stream</text>
+              <rect x="690" y="40" width="118" height="70" rx="12" fill="#0E2E2C"/><text x="749" y="70" fill="#fff">Model</text><text x="749" y="90" font-size="10.5" fill="#BFE6E3">frame windows</text>
+              <rect x="826" y="40" width="124" height="70" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="888" y="70" fill="#0E2E2C">Event</text><text x="888" y="90" font-size="10.5" fill="#6B7280">to the operator</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2">
+              <line x1="128" y1="75" x2="142" y2="75" marker-end="url(#a1)"/><line x1="264" y1="75" x2="278" y2="75" marker-end="url(#a1)"/><line x1="400" y1="75" x2="414" y2="75" marker-end="url(#a1)"/><line x1="536" y1="75" x2="550" y2="75" marker-end="url(#a1)"/><line x1="672" y1="75" x2="686" y2="75" marker-end="url(#a1)"/><line x1="808" y1="75" x2="822" y2="75" marker-end="url(#a1)"/>
+            </g>
+            <rect x="10" y="182" width="526" height="34" rx="9" fill="#F6F8F8" stroke="#E3EBEA"/>
+            <text x="273" y="204" font-size="11.5" fill="#3B3D3E" text-anchor="middle">Media plane: compressed, continuous, loss-tolerant</text>
+            <rect x="554" y="182" width="396" height="34" rx="9" fill="#E6F7F6" stroke="#BFE6E3"/>
+            <text x="752" y="204" font-size="11.5" fill="#00615C" text-anchor="middle">Compute plane: decoded frames, stateful per stream</text>
+            <path d="M888,110 C888,158 69,158 69,114" fill="none" stroke="#C9D8D6" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a1)"/>
+            <text x="480" y="166" font-size="11" fill="#6B7280" text-anchor="middle">events return over the session's signalling channel, often a WebSocket</text>
+          </svg>
+        </div>
+        <p>Pixels are compressed at the source, sent as a continuous packet stream, forwarded by a media server, decoded once, grouped into short windows for the model, and the result goes back to the operator. The left half is media engineering, the right half is AI compute. Most design questions are about where to cut between them.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="encoding">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">2</span>
+        <div><h3>Encoding: why frames depend on each other</h3><p class="tagline">Compression stores differences, so a frame alone is often meaningless</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 220" role="img" aria-label="Group of pictures with I, P and B frames and their dependencies">
+            <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00615C"/></marker></defs>
+            <text x="20" y="28" font-size="13" fill="#0E2E2C">One group of pictures (GOP)</text>
+            <g font-size="14" text-anchor="middle">
+              <rect x="20" y="70" width="70" height="70" rx="8" fill="#0E2E2C"/><text x="55" y="111" fill="#fff">I</text>
+              <rect x="110" y="80" width="56" height="56" rx="8" fill="#00A19A" opacity=".85"/><text x="138" y="113" fill="#fff">P</text>
+              <rect x="186" y="80" width="56" height="56" rx="8" fill="#00A19A" opacity=".85"/><text x="214" y="113" fill="#fff">P</text>
+              <rect x="262" y="80" width="56" height="56" rx="8" fill="#00A19A" opacity=".85"/><text x="290" y="113" fill="#fff">P</text>
+              <rect x="338" y="80" width="56" height="56" rx="8" fill="#00A19A" opacity=".85"/><text x="366" y="113" fill="#fff">P</text>
+              <rect x="414" y="80" width="56" height="56" rx="8" fill="#00A19A" opacity=".85"/><text x="442" y="113" fill="#fff">P</text>
+              <rect x="490" y="70" width="70" height="70" rx="8" fill="#0E2E2C"/><text x="525" y="111" fill="#fff">I</text>
+            </g>
+            <g fill="none" stroke="#00615C" stroke-width="1.6">
+              <path d="M90,78 C105,60 122,60 132,76" marker-end="url(#a2)"/><path d="M166,78 C180,60 198,60 208,76" marker-end="url(#a2)"/><path d="M242,78 C256,60 274,60 284,76" marker-end="url(#a2)"/><path d="M318,78 C332,60 350,60 360,76" marker-end="url(#a2)"/><path d="M394,78 C408,60 426,60 436,76" marker-end="url(#a2)"/>
+            </g>
+            <text x="290" y="170" font-size="11.5" fill="#3B3D3E" text-anchor="middle">each P frame is predicted from the one before; lose one and the chain breaks until the next I frame</text>
+            <!-- right panel -->
+            <rect x="610" y="44" width="330" height="150" rx="12" fill="#FBFDFD" stroke="#E3EBEA"/>
+            <g font-size="12" fill="#3B3D3E">
+              <rect x="630" y="64" width="16" height="16" rx="3" fill="#0E2E2C"/><text x="656" y="77">I frame: complete picture, a keyframe</text>
+              <rect x="630" y="94" width="16" height="16" rx="3" fill="#00A19A"/><text x="656" y="107">P frame: changes from an earlier frame</text>
+              <rect x="630" y="124" width="16" height="16" rx="3" fill="#1FDFD5"/><text x="656" y="137">B frame: uses past and future frames</text>
+              <text x="630" y="172" font-size="11" fill="#6B7280">Live encoders usually avoid B frames,</text>
+              <text x="630" y="187" font-size="11" fill="#6B7280">because waiting for a future frame adds delay</text>
+            </g>
+          </svg>
+        </div>
+        <ul class="plain">
+          <li>A decoder joining mid-stream must wait for, or request, the next keyframe. Frames can't be decoded in isolation or in arbitrary order.</li>
+          <li>Decoded frames are large. One 1080p RGB frame is 1920 × 1080 × 3 bytes, about 6.2 MB, so two raw frames already exceed many request size limits. Compressed or downsampled windows are a different matter.</li>
+          <li>Consequence for data platforms: a compressed stream is a chain with state, not a set of independent rows.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="transport">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">3</span>
+        <div><h3>Transport: WebRTC and the SFU</h3><p class="tagline">Built for low delay, not for guaranteed delivery</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 250" role="img" aria-label="Peer to peer, SFU and MCU topologies">
+            <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <!-- P2P -->
+            <rect x="10" y="10" width="300" height="230" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="30" y="38" font-size="14" fill="#0E2E2C">Peer to peer</text>
+            <circle cx="80" cy="120" r="26" fill="#E6F7F6" stroke="#00A19A"/><text x="80" y="124" font-size="11" text-anchor="middle" fill="#0E2E2C">device</text>
+            <circle cx="240" cy="120" r="26" fill="#E6F7F6" stroke="#00A19A"/><text x="240" y="124" font-size="11" text-anchor="middle" fill="#0E2E2C">device</text>
+            <line x1="106" y1="114" x2="210" y2="114" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/><line x1="214" y1="128" x2="110" y2="128" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <text x="160" y="190" font-size="11.5" fill="#3B3D3E" text-anchor="middle">direct; hard to add a server-side AI</text>
+            <text x="160" y="208" font-size="11.5" fill="#3B3D3E" text-anchor="middle">viewer, and fails across strict NATs</text>
+            <!-- SFU -->
+            <rect x="330" y="10" width="300" height="230" rx="14" fill="#fff" stroke="#00A19A"/>
+            <text x="350" y="38" font-size="14" fill="#0E2E2C">SFU (selective forwarding)</text>
+            <rect x="440" y="92" width="80" height="50" rx="10" fill="#0E2E2C"/><text x="480" y="122" font-size="12" text-anchor="middle" fill="#fff">SFU</text>
+            <circle cx="372" cy="117" r="22" fill="#E6F7F6" stroke="#00A19A"/><text x="372" y="121" font-size="10.5" text-anchor="middle" fill="#0E2E2C">device</text>
+            <rect x="560" y="64" width="60" height="34" rx="8" fill="#E6F7F6" stroke="#00A19A"/><text x="590" y="85" font-size="10.5" text-anchor="middle" fill="#0E2E2C">AI server</text>
+            <rect x="560" y="138" width="60" height="34" rx="8" fill="#fff" stroke="#C9D8D6"/><text x="590" y="159" font-size="10.5" text-anchor="middle" fill="#3B3D3E">recorder</text>
+            <line x1="394" y1="117" x2="436" y2="117" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <path d="M520,108 C540,100 540,82 556,81" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <path d="M520,126 C540,134 540,154 556,155" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <text x="480" y="190" font-size="11.5" fill="#3B3D3E" text-anchor="middle">forwards packets without decoding;</text>
+            <text x="480" y="208" font-size="11.5" fill="#3B3D3E" text-anchor="middle">an AI server subscribes like any participant</text>
+            <!-- MCU -->
+            <rect x="650" y="10" width="300" height="230" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="670" y="38" font-size="14" fill="#0E2E2C">MCU (mixing)</text>
+            <rect x="760" y="92" width="80" height="50" rx="10" fill="#F6F8F8" stroke="#C9D8D6"/><text x="800" y="114" font-size="12" text-anchor="middle" fill="#0E2E2C">MCU</text><text x="800" y="130" font-size="10" text-anchor="middle" fill="#6B7280">decode, mix</text>
+            <circle cx="692" cy="117" r="22" fill="#E6F7F6" stroke="#00A19A"/><text x="692" y="121" font-size="10.5" text-anchor="middle" fill="#0E2E2C">device</text>
+            <circle cx="908" cy="117" r="22" fill="#E6F7F6" stroke="#00A19A"/><text x="908" y="121" font-size="10.5" text-anchor="middle" fill="#0E2E2C">viewer</text>
+            <line x1="714" y1="117" x2="756" y2="117" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/><line x1="840" y1="117" x2="882" y2="117" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <text x="800" y="190" font-size="11.5" fill="#3B3D3E" text-anchor="middle">re-encodes a composite;</text>
+            <text x="800" y="208" font-size="11.5" fill="#3B3D3E" text-anchor="middle">costly, adds delay</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>What a WebRTC session is made of</h4><ul class="plain"><li>Signalling: an offer and answer (SDP) exchanged over any channel, typically a WebSocket to the provider's gateway.</li><li>ICE, STUN and TURN: find a network path through NATs and firewalls; TURN relays when nothing else works.</li><li>Media: encrypted RTP packets (SRTP) over UDP, with congestion control that lowers quality rather than adding delay.</li></ul></div>
+          <div class="opt"><h4>Why it matters downstream</h4><ul class="plain"><li>UDP drops late packets rather than waiting, so the stream is lossy by design. The decoder conceals gaps or asks for a keyframe.</li><li>The session is long-lived and two-way. Whatever terminates it must hold a connection for minutes or hours.</li><li>An SFU is the natural place to fan a stream out: to the AI server, a recorder, or another viewer.</li></ul></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="state">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">4</span>
+        <div><h3>Frame windows and session state</h3><p class="tagline">The model sees short windows, but the stream remembers</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 230" role="img" aria-label="Sliding frame windows over a stream with per-session state">
+            <text x="20" y="30" font-size="13" fill="#0E2E2C">One session's decoded frames</text>
+            <g>
+              <rect x="20" y="48" width="920" height="34" rx="6" fill="#F6F8F8" stroke="#E3EBEA"/>
+            </g>
+            <g fill="#00A19A" opacity=".55">
+              <rect x="28" y="54" width="22" height="22" rx="3"/><rect x="56" y="54" width="22" height="22" rx="3"/><rect x="84" y="54" width="22" height="22" rx="3"/><rect x="112" y="54" width="22" height="22" rx="3"/><rect x="140" y="54" width="22" height="22" rx="3"/><rect x="168" y="54" width="22" height="22" rx="3"/><rect x="196" y="54" width="22" height="22" rx="3"/><rect x="224" y="54" width="22" height="22" rx="3"/><rect x="252" y="54" width="22" height="22" rx="3"/><rect x="280" y="54" width="22" height="22" rx="3"/><rect x="308" y="54" width="22" height="22" rx="3"/><rect x="336" y="54" width="22" height="22" rx="3"/><rect x="364" y="54" width="22" height="22" rx="3"/><rect x="392" y="54" width="22" height="22" rx="3"/><rect x="420" y="54" width="22" height="22" rx="3"/><rect x="448" y="54" width="22" height="22" rx="3"/><rect x="476" y="54" width="22" height="22" rx="3"/><rect x="504" y="54" width="22" height="22" rx="3"/><rect x="532" y="54" width="22" height="22" rx="3"/><rect x="560" y="54" width="22" height="22" rx="3"/><rect x="588" y="54" width="22" height="22" rx="3"/><rect x="616" y="54" width="22" height="22" rx="3"/><rect x="644" y="54" width="22" height="22" rx="3"/><rect x="672" y="54" width="22" height="22" rx="3"/><rect x="700" y="54" width="22" height="22" rx="3"/><rect x="728" y="54" width="22" height="22" rx="3"/><rect x="756" y="54" width="22" height="22" rx="3"/><rect x="784" y="54" width="22" height="22" rx="3"/><rect x="812" y="54" width="22" height="22" rx="3"/><rect x="840" y="54" width="22" height="22" rx="3"/><rect x="868" y="54" width="22" height="22" rx="3"/><rect x="896" y="54" width="22" height="22" rx="3"/>
+            </g>
+            <rect x="24" y="92" width="226" height="22" rx="6" fill="none" stroke="#00615C" stroke-width="2"/><text x="137" y="108" font-size="11" fill="#00615C" text-anchor="middle">window t</text>
+            <rect x="136" y="120" width="226" height="22" rx="6" fill="none" stroke="#00615C" stroke-width="2" stroke-dasharray="5 3"/><text x="249" y="136" font-size="11" fill="#00615C" text-anchor="middle">window t+1 (overlaps)</text>
+            <rect x="20" y="164" width="920" height="54" rx="10" fill="#0E2E2C"/>
+            <text x="40" y="188" font-size="12.5" fill="#fff">Session state carried between windows</text>
+            <text x="40" y="206" font-size="11.5" fill="#BFE6E3">frame buffer · tracked objects · current action and its start time · decoder state · who the operator is</text>
+          </svg>
+        </div>
+        <ul class="plain">
+          <li>Windows overlap, so the same frame feeds several model calls. The buffer that holds them lives with the stream.</li>
+          <li>Action-level outputs ("the operator has started step 4") need memory across windows. That memory is per session; nothing is shared between sessions.</li>
+          <li>All of a session's frames must reach the same worker, or the state must live in a shared store the worker can reach in milliseconds. This is session affinity, and it rules out naive round-robin load balancing.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="latency">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">5</span>
+        <div><h3>The latency budget</h3><p class="tagline">Model compute is one slice; the network is often the one that moves</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 200" role="img" aria-label="Illustrative stacked latency budget">
+            <text x="20" y="30" font-size="13" fill="#0E2E2C">Glass to event, illustrative proportions</text>
+            <g font-size="11" text-anchor="middle">
+              <rect x="20" y="50" width="90" height="46" fill="#C9D8D6"/><text x="65" y="78" fill="#0E2E2C">capture, encode</text>
+              <rect x="110" y="50" width="120" height="46" fill="#9FD9D5"/><text x="170" y="78" fill="#0E2E2C">uplink network</text>
+              <rect x="230" y="50" width="50" height="46" fill="#7FCFC9"/><text x="255" y="78" fill="#0E2E2C">SFU</text>
+              <rect x="280" y="50" width="80" height="46" fill="#5CC2BB"/><text x="320" y="78" fill="#0E2E2C">decode</text>
+              <rect x="360" y="50" width="120" height="46" fill="#1FDFD5"/><text x="420" y="72" fill="#0E2E2C">hop to GPU</text><text x="420" y="87" font-size="10" fill="#00615C">if remote</text>
+              <rect x="480" y="50" width="330" height="46" fill="#00615C"/><text x="645" y="72" fill="#fff">model compute</text><text x="645" y="87" font-size="10" fill="#BFE6E3">e.g. 100–300 ms per capability</text>
+              <rect x="810" y="50" width="130" height="46" fill="#0E2E2C"/><text x="875" y="78" fill="#fff">event back</text>
+            </g>
+            <path d="M360,110 L360,120 L480,120 L480,110" fill="none" stroke="#B45309" stroke-width="1.5"/>
+            <text x="420" y="138" font-size="11.5" fill="#B45309" text-anchor="middle">the slice a placement choice adds or removes</text>
+            <text x="480" y="180" font-size="11" fill="#6B7280" text-anchor="middle">Widths are illustrative, not measured. Measure each slice on your own stack before choosing a pattern.</text>
+          </svg>
+        </div>
+        <p>For an advisory output, a few hundred milliseconds end to end is usually acceptable. A closed loop that moves a machine is a different budget, and usually a different place to run (pattern E). The design question is rarely "is the endpoint fast" but "how many network hops sit between decode and the GPU".</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== PART 2 ===================== -->
+  <div class="part"><span class="lbl">Part 2</span><h2>Why it doesn't map onto records or endpoints</h2></div>
+  <p class="part-lead">Databricks has strong streaming and strong serving. Neither was designed to terminate a media session, and it helps to know exactly why.</p>
+
+  <section class="block" id="records">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">6</span>
+        <div><h3>Records versus a compressed stream</h3><p class="tagline">Structured Streaming processes rows; live video is a chain with state</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 230" role="img" aria-label="Independent records compared with a chained video stream">
+            <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00615C"/></marker></defs>
+            <rect x="10" y="10" width="455" height="210" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="30" y="40" font-size="14" fill="#0E2E2C">Record stream (Kafka, Event Hubs)</text>
+            <g font-size="10" text-anchor="middle" fill="#3B3D3E">
+              <rect x="36" y="70" width="80" height="44" rx="6" fill="#E6F7F6" stroke="#00A19A"/><text x="76" y="90">sensor 7</text><text x="76" y="104">t=12.40</text>
+              <rect x="128" y="70" width="80" height="44" rx="6" fill="#E6F7F6" stroke="#00A19A"/><text x="168" y="90">sensor 2</text><text x="168" y="104">t=12.41</text>
+              <rect x="220" y="70" width="80" height="44" rx="6" fill="#E6F7F6" stroke="#00A19A"/><text x="260" y="90">sensor 7</text><text x="260" y="104">t=12.45</text>
+              <rect x="312" y="70" width="80" height="44" rx="6" fill="#E6F7F6" stroke="#00A19A"/><text x="352" y="90">sensor 4</text><text x="352" y="104">t=12.46</text>
+            </g>
+            <text x="237" y="150" font-size="11.5" fill="#3B3D3E" text-anchor="middle">each record stands alone: partition, shuffle,</text>
+            <text x="237" y="168" font-size="11.5" fill="#3B3D3E" text-anchor="middle">replay or drop one without breaking the others</text>
+            <text x="237" y="200" font-size="11" fill="#00615C" text-anchor="middle">a natural fit for Spark</text>
+            <rect x="495" y="10" width="455" height="210" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="515" y="40" font-size="14" fill="#0E2E2C">Compressed video session</text>
+            <g font-size="11" text-anchor="middle">
+              <rect x="521" y="70" width="60" height="44" rx="6" fill="#0E2E2C"/><text x="551" y="97" fill="#fff">I</text>
+              <rect x="601" y="70" width="60" height="44" rx="6" fill="#00A19A"/><text x="631" y="97" fill="#fff">P</text>
+              <rect x="681" y="70" width="60" height="44" rx="6" fill="#00A19A"/><text x="711" y="97" fill="#fff">P</text>
+              <rect x="761" y="70" width="60" height="44" rx="6" fill="#00A19A"/><text x="791" y="97" fill="#fff">P</text>
+              <rect x="841" y="70" width="60" height="44" rx="6" fill="#00A19A"/><text x="871" y="97" fill="#fff">P</text>
+            </g>
+            <g stroke="#00615C" stroke-width="1.6"><line x1="581" y1="92" x2="597" y2="92" marker-end="url(#a6)"/><line x1="661" y1="92" x2="677" y2="92" marker-end="url(#a6)"/><line x1="741" y1="92" x2="757" y2="92" marker-end="url(#a6)"/><line x1="821" y1="92" x2="837" y2="92" marker-end="url(#a6)"/></g>
+            <text x="722" y="150" font-size="11.5" fill="#3B3D3E" text-anchor="middle">each frame needs the ones before it, in order,</text>
+            <text x="722" y="168" font-size="11.5" fill="#3B3D3E" text-anchor="middle">on the same decoder, for the life of the session</text>
+            <text x="722" y="200" font-size="11" fill="#B45309" text-anchor="middle">a poor fit for record-at-a-time engines</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th>Property</th><th>Record streaming</th><th>Live video</th></tr>
+            <tr><td>Unit</td><td>An independent row</td><td>A frame that depends on earlier frames</td></tr>
+            <tr><td>Source</td><td>A message bus</td><td>A WebRTC or RTSP session</td></tr>
+            <tr><td>State</td><td>Optional, by key</td><td>Mandatory, per session</td></tr>
+            <tr><td>Loss</td><td>Replay from an offset</td><td>Conceal, or wait for a keyframe</td></tr>
+            <tr><td>Native decode</td><td>Not needed</td><td>Needed; not built into Spark</td></tr>
+          </table>
+        </div>
+      </div>
+      <button class="toggle" aria-expanded="false"><span class="chev">▼</span> Real-time mode in detail: what it reads and writes</button>
+      <div class="panel"><div class="panel-in">
+        <p>Real-time mode is a Structured Streaming trigger for sub-second operational workloads. It runs long-running batches (five minutes by default), schedules all stages at once and passes data between stages through a streaming shuffle. It needs dedicated compute with enough task slots for every stage.</p>
+        <table class="cov" style="margin-top:12px">
+          <tr><th>Source or sink</th><th>As source</th><th>As sink</th></tr>
+          <tr><td>Kafka, Event Hubs (Kafka connector)</td><td><span class="pill yes">Yes</span></td><td><span class="pill yes">Yes</span></td></tr>
+          <tr><td>Kinesis, AWS MSK</td><td><span class="pill yes">Yes</span></td><td><span class="pill no">No</span></td></tr>
+          <tr><td>Delta</td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td></tr>
+          <tr><td>Lakebase and PostgreSQL</td><td><span class="pill no">No</span></td><td><span class="pill yes">Yes</span> DBR 18 LTS+</td></tr>
+          <tr><td>Arbitrary sink (<code>ForeachWriter</code>)</td><td>n/a</td><td><span class="pill yes">Yes</span>; <code>foreachBatch</code> isn't supported</td></tr>
+        </table>
+        <div class="note">So a live path feeds real-time mode through a bus, and a custom sink can call a model endpoint. Data landed in Delta, by Zerobus or anything else, feeds standard streaming and history, not real-time mode.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/structured-streaming/real-time/" target="_blank" rel="noopener">Real-time mode concepts</a>
+          <a href="https://docs.databricks.com/aws/en/structured-streaming/real-time/reference" target="_blank" rel="noopener">Real-time mode reference</a>
+          <a href="https://docs.databricks.com/aws/en/structured-streaming/real-time/examples" target="_blank" rel="noopener">Examples, including custom sinks</a>
+        </div>
+      </div></div>
+    </article>
+  </section>
+
+  <section class="block" id="serving">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">7</span>
+        <div><h3>Request–response serving versus a live session</h3><p class="tagline">An endpoint answers calls; it doesn't hold a conversation</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 220" role="img" aria-label="Stateless HTTPS request and response compared with a long-lived two-way session">
+            <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <rect x="10" y="10" width="455" height="200" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="30" y="40" font-size="14" fill="#0E2E2C">Model Serving endpoint</text>
+            <rect x="40" y="70" width="120" height="56" rx="10" fill="#E6F7F6" stroke="#00A19A"/><text x="100" y="103" font-size="12" text-anchor="middle" fill="#0E2E2C">caller</text>
+            <rect x="300" y="70" width="140" height="56" rx="10" fill="#0E2E2C"/><text x="370" y="96" font-size="12" text-anchor="middle" fill="#fff">GPU endpoint</text><text x="370" y="113" font-size="10.5" text-anchor="middle" fill="#BFE6E3">stateless</text>
+            <line x1="160" y1="88" x2="296" y2="88" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/><text x="228" y="80" font-size="10.5" text-anchor="middle" fill="#00615C">HTTPS request ≤ 16 MiB</text>
+            <line x1="300" y1="110" x2="164" y2="110" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/><text x="228" y="126" font-size="10.5" text-anchor="middle" fill="#00615C">response, ≤ 597 s</text>
+            <text x="237" y="168" font-size="11.5" fill="#3B3D3E" text-anchor="middle">each call independent; any replica can answer;</text>
+            <text x="237" y="186" font-size="11.5" fill="#3B3D3E" text-anchor="middle">no WebSocket or WebRTC interface</text>
+            <rect x="495" y="10" width="455" height="200" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="515" y="40" font-size="14" fill="#0E2E2C">Live session</text>
+            <rect x="525" y="70" width="120" height="56" rx="10" fill="#E6F7F6" stroke="#00A19A"/><text x="585" y="103" font-size="12" text-anchor="middle" fill="#0E2E2C">device</text>
+            <rect x="785" y="70" width="140" height="56" rx="10" fill="#F6F8F8" stroke="#C9D8D6"/><text x="855" y="96" font-size="12" text-anchor="middle" fill="#0E2E2C">media server</text><text x="855" y="113" font-size="10.5" text-anchor="middle" fill="#6B7280">holds state</text>
+            <g stroke="#00A19A" stroke-width="2">
+              <line x1="645" y1="84" x2="781" y2="84" marker-end="url(#a7)"/><line x1="645" y1="96" x2="781" y2="96" marker-end="url(#a7)"/><line x1="645" y1="108" x2="781" y2="108" marker-end="url(#a7)"/>
+              <line x1="785" y1="120" x2="649" y2="120" marker-end="url(#a7)"/>
+            </g>
+            <text x="722" y="168" font-size="11.5" fill="#3B3D3E" text-anchor="middle">one connection for minutes or hours;</text>
+            <text x="722" y="186" font-size="11.5" fill="#3B3D3E" text-anchor="middle">packets both ways, all to the same server</text>
+          </svg>
+        </div>
+        <ul class="plain">
+          <li>Custom model endpoints accept requests up to 16 MiB and allow 597 seconds of model execution per request.</li>
+          <li>GPU_XLARGE has no autoscaling or scale to zero, so capacity is fixed and billed while it runs.</li>
+          <li>An endpoint can still be a fast worker behind something that holds the session (pattern B). What it can't be is the thing the device connects to.</li>
+        </ul>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/model-serving/model-serving-limits" target="_blank" rel="noopener">Model Serving limits</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/model-serving/create-manage-serving-endpoints" target="_blank" rel="noopener">Endpoint compute and scale to zero</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/model-serving/custom-models" target="_blank" rel="noopener">Custom models</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== PART 3 ===================== -->
+  <div class="part"><span class="lbl">Part 3</span><h2>What Databricks does around the live path</h2></div>
+
+  <section class="block" id="around">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">8</span>
+        <div><h3>Stage by stage</h3><p class="tagline">The media plane stays on media infrastructure; everything around it fits the lakehouse</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 250" role="img" aria-label="Live path lane above, Databricks lane below">
+            <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <rect x="10" y="10" width="940" height="86" rx="12" fill="#FEF6E7" stroke="#F3D9A6" stroke-dasharray="5 4"/>
+            <text x="28" y="32" font-size="12" fill="#B45309">Live path · provider's media stack</text>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="28" y="44" width="150" height="40" rx="8" fill="#fff" stroke="#E3C38A"/><text x="103" y="68" fill="#3B3D3E">WebRTC · SFU</text>
+              <rect x="200" y="44" width="150" height="40" rx="8" fill="#fff" stroke="#E3C38A"/><text x="275" y="68" fill="#3B3D3E">decode · windows</text>
+              <rect x="372" y="44" width="150" height="40" rx="8" fill="#fff" stroke="#E3C38A"/><text x="447" y="68" fill="#3B3D3E">session state</text>
+              <rect x="544" y="44" width="150" height="40" rx="8" fill="#fff" stroke="#E3C38A"/><text x="619" y="68" fill="#3B3D3E">GPU inference</text>
+              <rect x="716" y="44" width="216" height="40" rx="8" fill="#fff" stroke="#E3C38A"/><text x="824" y="68" fill="#3B3D3E">events to the operator</text>
+            </g>
+            <rect x="10" y="140" width="940" height="100" rx="12" fill="#E6F7F6" stroke="#BFE6E3"/>
+            <text x="28" y="162" font-size="12" fill="#00615C">Around it · Databricks in the end customer's account</text>
+            <g font-size="11" text-anchor="middle">
+              <rect x="28" y="174" width="140" height="52" rx="8" fill="#fff" stroke="#00A19A"/><text x="98" y="196" fill="#0E2E2C">plant telemetry</text><text x="98" y="212" fill="#6B7280">bus, Zerobus</text>
+              <rect x="184" y="174" width="140" height="52" rx="8" fill="#fff" stroke="#00A19A"/><text x="254" y="196" fill="#0E2E2C">fusion</text><text x="254" y="212" fill="#6B7280">real-time mode</text>
+              <rect x="340" y="174" width="140" height="52" rx="8" fill="#fff" stroke="#00A19A"/><text x="410" y="196" fill="#0E2E2C">GPU endpoint</text><text x="410" y="212" fill="#6B7280">windows or latents</text>
+              <rect x="496" y="174" width="140" height="52" rx="8" fill="#fff" stroke="#00A19A"/><text x="566" y="196" fill="#0E2E2C">events, decisions</text><text x="566" y="212" fill="#6B7280">Delta, Lakebase</text>
+              <rect x="652" y="174" width="140" height="52" rx="8" fill="#fff" stroke="#00A19A"/><text x="722" y="196" fill="#0E2E2C">recording</text><text x="722" y="212" fill="#6B7280">clips, latents, logs</text>
+              <rect x="808" y="174" width="124" height="52" rx="8" fill="#0E2E2C"/><text x="870" y="196" fill="#fff">tune, evaluate</text><text x="870" y="212" fill="#BFE6E3">AI Runtime</text>
+            </g>
+            <path d="M619,84 L619,120 L410,120 L410,170" fill="none" stroke="#00A19A" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#a8)"/>
+            <text x="512" y="114" font-size="10.5" fill="#00615C" text-anchor="middle">optional: GPU worker (B)</text>
+            <path d="M824,84 L824,128 L722,128 L722,170" fill="none" stroke="#00A19A" stroke-width="1.8" marker-end="url(#a8)"/>
+            <text x="840" y="122" font-size="10.5" fill="#00615C" text-anchor="start">async copy</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov">
+            <tr><th>Stage</th><th>On Databricks</th><th>How, or what's missing</th></tr>
+            <tr><td>Transport (WebRTC)</td><td><span class="pill no">No</span></td><td>Model Serving has no WebSocket or WebRTC interface. Stays on the SFU</td></tr>
+            <tr><td>Signalling (WebSocket)</td><td><span class="pill cond">Keep outside</span></td><td>Keep on the provider's gateway</td></tr>
+            <tr><td>Decode</td><td><span class="pill cond">Custom code</span></td><td>No native video decode in Spark or Model Serving; your own code on GPU compute</td></tr>
+            <tr><td>GPU inference per window</td><td><span class="pill yes">Yes, with limits</span></td><td>Stateless HTTPS, 16 MiB per request; GPU types vary by cloud and region</td></tr>
+            <tr><td>Session state</td><td><span class="pill yes">Outside the endpoint</span></td><td>In the inference server, or in Lakebase (managed Postgres)</td></tr>
+            <tr><td>Plant telemetry</td><td><span class="pill yes">Yes</span></td><td>Zerobus Ingest lands rows in Delta within seconds; Kafka or Event Hubs feed real-time mode</td></tr>
+            <tr><td>Fusing latents with telemetry</td><td><span class="pill yes">Yes</span></td><td>Real-time mode reading the bus, with a custom sink that calls the model</td></tr>
+            <tr><td>Events as data</td><td><span class="pill yes">Yes</span></td><td>Delta for history; Lakebase for an operator app, including as a real-time mode sink</td></tr>
+            <tr><td>Recording for training</td><td><span class="pill yes">Yes</span></td><td>Clips in volumes, or referenced from <code>FILE</code> columns (Beta); latents and labels in Delta; request logs in inference tables (up to 1 MiB each)</td></tr>
+            <tr><td>Fine-tuning, evaluation</td><td><span class="pill yes">Yes</span></td><td>AI Runtime serverless GPUs, with your own Docker image</td></tr>
+          </table>
+        </div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/ingestion/zerobus-overview" target="_blank" rel="noopener">Zerobus Ingest</a>
+          <a href="https://docs.databricks.com/aws/en/oltp/" target="_blank" rel="noopener">Lakebase Postgres</a>
+          <a href="https://docs.databricks.com/aws/en/structured-streaming/lakebase" target="_blank" rel="noopener">Streaming to Lakebase</a>
+          <a href="https://docs.databricks.com/aws/en/sql/language-manual/data-types/file-type" target="_blank" rel="noopener">FILE type (Beta)</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/" target="_blank" rel="noopener">AI Runtime</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== PART 4 ===================== -->
+  <div class="part" id="patterns"><span class="lbl">Part 4</span><h2>Five patterns</h2></div>
+  <p class="part-lead">Ordered from least to most Databricks on the live path. They combine: most teams start with A and add B or C where the numbers work.</p>
+
+  <section class="block" id="pa">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">A</span>
+        <div><h3>Hybrid split</h3><p class="tagline">The recommended starting point: live path on the provider's stack, everything else on Databricks</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 250" role="img" aria-label="Pattern A hybrid split">
+            <defs><marker id="pa1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="10" y="30" width="130" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="75" y="62" fill="#0E2E2C">glasses, phones</text>
+              <rect x="180" y="30" width="130" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="245" y="62" fill="#0E2E2C">SFU</text>
+              <rect x="350" y="20" width="250" height="76" rx="12" fill="#FEF6E7" stroke="#E3C38A"/><text x="475" y="52" fill="#0E2E2C">provider inference server</text><text x="475" y="70" font-size="10.5" fill="#B45309">decode · state · own GPU workers</text>
+              <rect x="640" y="30" width="130" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="705" y="62" fill="#0E2E2C">operator</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2"><line x1="140" y1="58" x2="176" y2="58" marker-end="url(#pa1)"/><line x1="310" y1="58" x2="346" y2="58" marker-end="url(#pa1)"/><line x1="600" y1="58" x2="636" y2="58" marker-end="url(#pa1)"/></g>
+            <rect x="200" y="140" width="740" height="96" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+            <text x="220" y="162" font-size="12" fill="#00615C">Databricks · end customer's account</text>
+            <g font-size="11" text-anchor="middle">
+              <rect x="220" y="174" width="160" height="48" rx="8" fill="#fff" stroke="#00A19A"/><text x="300" y="194" fill="#0E2E2C">telemetry → Delta</text><text x="300" y="210" fill="#6B7280">Zerobus</text>
+              <rect x="396" y="174" width="160" height="48" rx="8" fill="#fff" stroke="#00A19A"/><text x="476" y="194" fill="#0E2E2C">clips, latents, events</text><text x="476" y="210" fill="#6B7280">governed</text>
+              <rect x="572" y="174" width="160" height="48" rx="8" fill="#fff" stroke="#00A19A"/><text x="652" y="194" fill="#0E2E2C">tune, backtest</text><text x="652" y="210" fill="#6B7280">AI Runtime</text>
+              <rect x="748" y="174" width="176" height="48" rx="8" fill="#0E2E2C"/><text x="836" y="194" fill="#fff">new model version</text><text x="836" y="210" fill="#BFE6E3">Unity Catalog</text>
+            </g>
+            <path d="M475,96 L475,170" stroke="#00A19A" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#pa1)"/><text x="486" y="128" font-size="10.5" fill="#00615C">async copy</text>
+            <path d="M836,174 C836,120 560,120 556,100" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#pa1)"/><text x="760" y="118" font-size="10.5" fill="#00615C">deploy</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>Fits when</h4><ul class="plain"><li>The provider already runs a media stack and GPU workers</li><li>The first use case advises an operator</li><li>The end customer wants its data and the training loop in its own account</li></ul></div>
+          <div class="opt"><h4>Trade-offs</h4><ul class="plain"><li>No change to the live path, so no new latency</li><li>The provider runs live GPU capacity itself</li><li>Live video transits the provider's infrastructure, so consent and retention must cover that leg</li></ul></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="pb">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">B</span>
+        <div><h3>A Databricks GPU endpoint as one of the workers</h3><p class="tagline">The server still holds the session; the endpoint just computes</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 200" role="img" aria-label="Pattern B GPU endpoint as a worker">
+            <defs><marker id="pb1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="10" y="60" width="120" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="70" y="92" fill="#0E2E2C">device</text>
+              <rect x="170" y="60" width="120" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="230" y="92" fill="#0E2E2C">SFU</text>
+              <rect x="330" y="44" width="230" height="88" rx="12" fill="#FEF6E7" stroke="#E3C38A"/><text x="445" y="80" fill="#0E2E2C">provider inference server</text><text x="445" y="98" font-size="10.5" fill="#B45309">terminates WebRTC · decodes · holds state</text>
+              <rect x="700" y="44" width="250" height="88" rx="12" fill="#0E2E2C"/><text x="825" y="76" fill="#fff">Model Serving GPU endpoint</text><text x="825" y="94" font-size="10.5" fill="#BFE6E3">customer's region, stateless</text><text x="825" y="110" font-size="10.5" fill="#BFE6E3">route optimisation optional</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2"><line x1="130" y1="88" x2="166" y2="88" marker-end="url(#pb1)"/><line x1="290" y1="88" x2="326" y2="88" marker-end="url(#pb1)"/>
+              <line x1="560" y1="76" x2="696" y2="76" marker-end="url(#pb1)"/><line x1="700" y1="102" x2="564" y2="102" marker-end="url(#pb1)"/></g>
+            <text x="630" y="68" font-size="10.5" fill="#00615C" text-anchor="middle">window ≤ 16 MiB</text>
+            <text x="630" y="120" font-size="10.5" fill="#00615C" text-anchor="middle">result</text>
+            <text x="480" y="180" font-size="11.5" fill="#6B7280" text-anchor="middle">the extra hop is the round trip from the server to the customer's region</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>Fits when</h4><ul class="plain"><li>The server sits close to the customer's region, so the hop is short</li><li>Each window, compressed, fits in 16 MiB</li><li>GPU capacity should land on the customer's Databricks account</li></ul></div>
+          <div class="opt"><h4>Trade-offs</h4><ul class="plain"><li>If the model is shared into the customer's workspace, users with access to the model can read its files: protection is contractual</li><li>Hosted in the provider's own workspace, the weights stay put but the customer's frames travel to it</li><li>GPU_XLARGE doesn't autoscale: size for peak, and plan replicas for availability</li></ul></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="pc">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">C</span>
+        <div><h3>Send latents, not pixels</h3><p class="tagline">Encode where the video is; move only embeddings</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 220" role="img" aria-label="Pattern C latents not pixels">
+            <defs><marker id="pc1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="10" y="30" width="210" height="80" rx="12" fill="#FEF6E7" stroke="#E3C38A"/><text x="115" y="62" fill="#0E2E2C">encoder at the source</text><text x="115" y="80" font-size="10.5" fill="#B45309">provider server or device</text>
+              <rect x="10" y="130" width="210" height="60" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="115" y="158" fill="#0E2E2C">plant telemetry</text><text x="115" y="174" font-size="10.5" fill="#6B7280">PLC, IoT</text>
+              <rect x="300" y="70" width="170" height="80" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="385" y="102" fill="#0E2E2C">message bus</text><text x="385" y="120" font-size="10.5" fill="#00615C">Kafka, Event Hubs</text>
+              <rect x="550" y="70" width="170" height="80" rx="12" fill="#0E2E2C"/><text x="635" y="102" fill="#fff">real-time mode</text><text x="635" y="120" font-size="10.5" fill="#BFE6E3">fuse by time and asset</text>
+              <rect x="790" y="70" width="160" height="80" rx="12" fill="#0E2E2C"/><text x="870" y="102" fill="#fff">predictor endpoint</text><text x="870" y="120" font-size="10.5" fill="#BFE6E3">custom sink calls it</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2"><path d="M220,70 C260,70 260,100 296,100" fill="none" marker-end="url(#pc1)"/><path d="M220,160 C260,160 260,124 296,124" fill="none" marker-end="url(#pc1)"/><line x1="470" y1="110" x2="546" y2="110" marker-end="url(#pc1)"/><line x1="720" y1="110" x2="786" y2="110" marker-end="url(#pc1)"/></g>
+            <text x="258" y="56" font-size="10.5" fill="#00615C" text-anchor="middle">latents</text>
+            <text x="635" y="196" font-size="11" fill="#6B7280" text-anchor="middle">latents and telemetry also land in Delta for history and training</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>Why it suits a world model</h4><ul class="plain"><li>A latent is far smaller than the frames it summarises, so it fits request and logging limits</li><li>It fuses naturally with telemetry on a bus</li><li>A store of latents and outcomes is a clean, governed unit to share or train on</li></ul></div>
+          <div class="opt"><h4>Trade-offs</h4><ul class="plain"><li>The encoder must run where the video is, on the provider's server or on the device</li><li>Latents are tied to an encoder version: a new encoder means re-encoding or keeping versions side by side</li><li>An idea to test, not a validated pattern</li></ul></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="pd">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">D</span>
+        <div><h3>The inference server on Databricks GPU compute</h3><p class="tagline">Run the provider's server in the customer's account, connecting out to the SFU</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 220" role="img" aria-label="Pattern D inference server on Databricks GPU compute">
+            <defs><marker id="pd1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="10" y="80" width="120" height="56" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="70" y="112" fill="#0E2E2C">device</text>
+              <rect x="180" y="80" width="140" height="56" rx="10" fill="#FEF6E7" stroke="#E3C38A"/><text x="250" y="106" fill="#0E2E2C">SFU</text><text x="250" y="122" font-size="10.5" fill="#B45309">provider's</text>
+            </g>
+            <rect x="400" y="20" width="550" height="180" rx="14" fill="#E6F7F6" stroke="#00A19A" stroke-dasharray="6 4"/>
+            <text x="420" y="44" font-size="12" fill="#00615C">End customer's Databricks account</text>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="430" y="70" width="250" height="90" rx="12" fill="#0E2E2C"/><text x="555" y="100" fill="#fff">provider inference server</text><text x="555" y="118" font-size="10.5" fill="#BFE6E3">long-running, custom container</text><text x="555" y="134" font-size="10.5" fill="#BFE6E3">classic GPU or AI Runtime</text>
+              <rect x="720" y="70" width="210" height="90" rx="12" fill="#fff" stroke="#00A19A"/><text x="825" y="104" fill="#0E2E2C">Delta · Lakebase</text><text x="825" y="122" font-size="10.5" fill="#6B7280">events, state, recording</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2"><line x1="130" y1="108" x2="176" y2="108" marker-end="url(#pd1)"/><line x1="680" y1="115" x2="716" y2="115" marker-end="url(#pd1)"/></g>
+            <path d="M430,100 L324,100" stroke="#B45309" stroke-width="2" marker-end="url(#pd1)"/>
+            <text x="362" y="92" font-size="10.5" fill="#B45309" text-anchor="middle">connects out</text>
+            <path d="M324,118 L426,118" stroke="#00A19A" stroke-width="2" marker-end="url(#pd1)"/>
+            <text x="362" y="134" font-size="10.5" fill="#00615C" text-anchor="middle">media</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>Fits when</h4><ul class="plain"><li>The end customer requires the live compute and data to stay in its account</li><li>The provider can package its server as a container</li></ul></div>
+          <div class="opt"><h4>To check together</h4><ul class="plain"><li>Outbound network rules for WebRTC media from the compute</li><li>Support for a long-running service, and scaling per session</li><li>Always-on GPU capacity in the customer's region</li><li>Weights sit in the customer's account, as in B</li></ul></div>
+        </div>
+        <div class="note">Container options: Databricks Container Services on dedicated (classic) compute, including GPU images; or AI Runtime with your own Docker image, based on a Databricks base image or one that brings its own CUDA and NCCL. Container Services on standard access mode is in Beta.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/compute/custom-containers" target="_blank" rel="noopener">Container Services</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/connecting/cli/docker-images" target="_blank" rel="noopener">AI Runtime custom images</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="pe">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">E</span>
+        <div><h3>Edge, for closed loops</h3><p class="tagline">When the output moves a machine, inference moves to the device</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 200" role="img" aria-label="Pattern E edge inference with Databricks as registry and training platform">
+            <defs><marker id="pe1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <rect x="10" y="20" width="420" height="160" rx="14" fill="#FEF6E7" stroke="#E3C38A" stroke-dasharray="6 4"/>
+            <text x="30" y="44" font-size="12" fill="#B45309">On site</text>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="30" y="70" width="110" height="60" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="85" y="104" fill="#0E2E2C">camera</text>
+              <rect x="170" y="62" width="120" height="76" rx="10" fill="#0E2E2C"/><text x="230" y="96" fill="#fff">edge model</text><text x="230" y="114" font-size="10.5" fill="#BFE6E3">on-device GPU</text>
+              <rect x="320" y="70" width="90" height="60" rx="10" fill="#fff" stroke="#C9D8D6"/><text x="365" y="104" fill="#0E2E2C">machine</text>
+              <rect x="540" y="40" width="400" height="120" rx="14" fill="#E6F7F6" stroke="#00A19A"/><text x="740" y="74" fill="#0E2E2C">Databricks</text><text x="740" y="94" font-size="10.5" fill="#00615C">registry · training · evaluation</text><text x="740" y="112" font-size="10.5" fill="#00615C">fleet telemetry and logs</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2"><line x1="140" y1="100" x2="166" y2="100" marker-end="url(#pe1)"/><line x1="290" y1="100" x2="316" y2="100" marker-end="url(#pe1)"/></g>
+            <path d="M536,80 L294,80" stroke="#00A19A" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#pe1)"/><text x="470" y="72" font-size="10.5" fill="#00615C" text-anchor="middle">model versions</text>
+            <path d="M294,124 L536,124" stroke="#00A19A" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#pe1)"/><text x="470" y="142" font-size="10.5" fill="#00615C" text-anchor="middle">logs, latents</text>
+          </svg>
+        </div>
+        <p>An advisory use case doesn't need the edge. If the model later drives equipment, the loop must survive a lost network link and meet a budget no cloud hop can promise. Databricks then stays the system of record: model registry, training, evaluation and fleet data.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="block">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">9</span>
+        <div><h3>The five patterns side by side</h3><p class="tagline">Start with A; add B or C where the measurements support it</p></div>
+      </div>
+      <div class="card-text">
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th>Pattern</th><th>Live path on Databricks</th><th>Data leaves the customer?</th><th>Weights exposure</th><th>Main unknown</th></tr>
+            <tr><td>A · Hybrid split</td><td>None</td><td>Live leg via provider</td><td>None</td><td>Consent for the live leg</td></tr>
+            <tr><td>B · Endpoint as worker</td><td>Inference per window</td><td>Depends on where it's hosted</td><td>In customer workspace: yes</td><td>Round trip to the region</td></tr>
+            <tr><td>C · Latents</td><td>Fusion and prediction</td><td>Latents only</td><td>Encoder at source</td><td>Whether latents carry enough</td></tr>
+            <tr><td>D · Server on Databricks</td><td>The whole server</td><td>No</td><td>Yes</td><td>Networking, long-running GPU</td></tr>
+            <tr><td>E · Edge</td><td>None</td><td>No</td><td>On the device</td><td>Device fleet operations</td></tr>
+          </table>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== PART 5 ===================== -->
+  <div class="part"><span class="lbl">Part 5</span><h2>The capture loop</h2></div>
+  <p class="part-lead">Every live session can produce the next training set, if it's recorded in the right shape and with the right rights.</p>
+
+  <section class="block" id="loop">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">10</span>
+        <div><h3>From live session to better model</h3><p class="tagline">Record, curate, tune, release, and serve again</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 315" role="img" aria-label="Capture loop from live session to new model version">
+            <defs><marker id="l1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker></defs>
+            <g font-size="12" text-anchor="middle">
+              <rect x="20" y="40" width="190" height="76" rx="12" fill="#FEF6E7" stroke="#E3C38A"/><text x="115" y="72" fill="#0E2E2C">live session</text><text x="115" y="92" font-size="10.5" fill="#B45309">windows, latents, events</text>
+              <rect x="270" y="40" width="190" height="76" rx="12" fill="#fff" stroke="#00A19A"/><text x="365" y="72" fill="#0E2E2C">record</text><text x="365" y="92" font-size="10.5" fill="#6B7280">inference tables · Delta · volumes</text>
+              <rect x="520" y="40" width="190" height="76" rx="12" fill="#fff" stroke="#00A19A"/><text x="615" y="72" fill="#0E2E2C">curate and tag</text><text x="615" y="92" font-size="10.5" fill="#6B7280">usage rights per dataset</text>
+              <rect x="750" y="40" width="190" height="76" rx="12" fill="#0E2E2C"/><text x="845" y="72" fill="#fff">tune and evaluate</text><text x="845" y="92" font-size="10.5" fill="#BFE6E3">AI Runtime · MLflow</text>
+              <rect x="520" y="190" width="190" height="76" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="615" y="222" fill="#0E2E2C">release</text><text x="615" y="242" font-size="10.5" fill="#00615C">Unity Catalog model version</text>
+              <rect x="270" y="190" width="190" height="76" rx="12" fill="#fff" stroke="#C9D8D6"/><text x="365" y="222" fill="#0E2E2C">operator feedback</text><text x="365" y="242" font-size="10.5" fill="#6B7280">accepted, rejected: labels</text>
+            </g>
+            <g stroke="#00A19A" stroke-width="2" fill="none">
+              <line x1="210" y1="78" x2="266" y2="78" marker-end="url(#l1)"/><line x1="460" y1="78" x2="516" y2="78" marker-end="url(#l1)"/><line x1="710" y1="78" x2="746" y2="78" marker-end="url(#l1)"/>
+              <path d="M845,116 C845,228 760,228 714,228" marker-end="url(#l1)"/>
+              <path d="M600,266 C600,300 115,300 115,120" marker-end="url(#l1)"/>
+              <path d="M365,190 L365,120" marker-end="url(#l1)"/>
+            </g>
+            <text x="200" y="292" font-size="10.5" fill="#00615C" text-anchor="middle">deploy to the live path</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov">
+            <tr><th>What to record</th><th>Where</th><th>Why it matters</th></tr>
+            <tr><td>Requests and responses of a GPU endpoint</td><td>Inference tables</td><td>Automatic; but payloads over 1 MiB are logged as null, so frame windows rarely fit</td></tr>
+            <tr><td>Latents per window</td><td>Delta</td><td>Small, fit the logging limit, fuse with telemetry</td></tr>
+            <tr><td>Selected clips</td><td>Volumes, or <code>FILE</code> columns (Beta)</td><td>Ground truth for hard cases; keep only what consent allows</td></tr>
+            <tr><td>Events and operator feedback</td><td>Delta</td><td>The cheapest labels: what the operator accepted or rejected</td></tr>
+            <tr><td>Plant telemetry</td><td>Delta via Zerobus</td><td>Context for every window, by time and asset</td></tr>
+          </table>
+        </div>
+        <div class="note">Inference tables on custom model endpoints log up to 1 MiB per request and per response. Larger payloads are logged as null, with <code>MAX_REQUEST_SIZE_EXCEEDED</code> or <code>MAX_RESPONSE_SIZE_EXCEEDED</code>. Delivery may degrade above 70 MB per second, where sampling helps. Requests that end in an error may not be logged.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/ai-gateway/inference-tables-serving-endpoints" target="_blank" rel="noopener">Inference tables for serving endpoints</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/" target="_blank" rel="noopener">AI Runtime</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="align">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">11</span>
+        <div><h3>Aligning video with multi-rate sensors</h3><p class="tagline">Each source keeps its own clock; align them in windows</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 220" role="img" aria-label="Sensors at different rates aligned into common time windows">
+            <text x="20" y="28" font-size="12" fill="#0E2E2C">Three clocks, one window grid</text>
+            <g font-size="11" fill="#6B7280"><text x="20" y="62">video, ~30 fps</text><text x="20" y="102">vibration, kHz</text><text x="20" y="142">PLC state, ~20 Hz</text></g>
+            <g fill="#00A19A">
+              <rect x="150" y="50" width="6" height="18"/><rect x="176" y="50" width="6" height="18"/><rect x="202" y="50" width="6" height="18"/><rect x="228" y="50" width="6" height="18"/><rect x="254" y="50" width="6" height="18"/><rect x="280" y="50" width="6" height="18"/><rect x="306" y="50" width="6" height="18"/><rect x="332" y="50" width="6" height="18"/><rect x="358" y="50" width="6" height="18"/><rect x="384" y="50" width="6" height="18"/><rect x="410" y="50" width="6" height="18"/><rect x="436" y="50" width="6" height="18"/><rect x="462" y="50" width="6" height="18"/><rect x="488" y="50" width="6" height="18"/><rect x="514" y="50" width="6" height="18"/><rect x="540" y="50" width="6" height="18"/><rect x="566" y="50" width="6" height="18"/><rect x="592" y="50" width="6" height="18"/><rect x="618" y="50" width="6" height="18"/><rect x="644" y="50" width="6" height="18"/><rect x="670" y="50" width="6" height="18"/><rect x="696" y="50" width="6" height="18"/><rect x="722" y="50" width="6" height="18"/><rect x="748" y="50" width="6" height="18"/><rect x="774" y="50" width="6" height="18"/><rect x="800" y="50" width="6" height="18"/><rect x="826" y="50" width="6" height="18"/><rect x="852" y="50" width="6" height="18"/><rect x="878" y="50" width="6" height="18"/><rect x="904" y="50" width="6" height="18"/>
+            </g>
+            <rect x="150" y="92" width="770" height="16" fill="#1FDFD5" opacity=".5"/>
+            <g fill="#00615C"><rect x="150" y="130" width="6" height="18"/><rect x="290" y="130" width="6" height="18"/><rect x="430" y="130" width="6" height="18"/><rect x="570" y="130" width="6" height="18"/><rect x="710" y="130" width="6" height="18"/><rect x="850" y="130" width="6" height="18"/></g>
+            <g stroke="#B45309" stroke-width="1.5" stroke-dasharray="4 3"><line x1="150" y1="40" x2="150" y2="160"/><line x1="407" y1="40" x2="407" y2="160"/><line x1="664" y1="40" x2="664" y2="160"/><line x1="920" y1="40" x2="920" y2="160"/></g>
+            <g font-size="11" fill="#B45309" text-anchor="middle"><text x="278" y="180">window 1</text><text x="535" y="180">window 2</text><text x="792" y="180">window 3</text></g>
+            <text x="480" y="206" font-size="11" fill="#6B7280" text-anchor="middle">per window: the video latent, vibration features (RMS, spectrum), the last PLC state before the window closes</text>
+          </svg>
+        </div>
+        <ul class="plain">
+          <li>Aggregate the fast signals into features per window, and carry the slow ones forward to the latest value at the window's close.</li>
+          <li>Build this in the cleaned (silver) layer with standard DataFrame window logic, so Unity Catalog governance applies to the aligned table.</li>
+          <li>Use event time from each source, not arrival time, and set watermarks for late data.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+</div>
+
+<div class="content-wrap">
+  <div class="reserves" id="confirm">
+    <div class="wrap">
+      <h2>To confirm, and preview features</h2>
+      <p class="lead">In the interest of transparency, these points depend on features not yet GA, on measurements still to make, or on gaps in what the documentation states.</p>
+      <ul>
+        <li><span>FILE columns</span> (<code>FILE MANAGED</code>, <code>FILE EXTERNAL</code>) are in Beta.</li>
+        <li><span>Route optimisation</span> lowers overhead latency on custom model endpoints; the documentation gives no figure and doesn't state GPU support. Measure it.</li>
+        <li><span>Databricks Apps</span> for signalling over a WebSocket: not covered in the documentation we checked.</li>
+        <li><span>Pattern D</span>, a long-running inference server on Databricks GPU compute with outbound WebRTC, is untested.</li>
+        <li><span>Pattern C</span>, latents instead of pixels, is an idea to test, not a validated pattern.</li>
+        <li><span>GPU types</span> for serving and for AI Runtime vary by cloud and region; check the end customer's region first.</li>
+        <li><span>Inference tables on GPU endpoints:</span> confirm the logging behaviour at the first build.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="foot-cta">
+    <div class="foot-logo"><span class="nav-dot"></span> Databricks<span class="cust"> · <span data-cfg="customer">Your company</span></span></div>
+    <p>Questions on any of these points? The Databricks team can time the patterns with you on a synthetic stream.</p>
+    <p class="small">For information. Databricks links point to the official documentation (AWS variant), as of December 2026. Latency proportions are illustrative.</p>
+  </div>
+</footer>
+
+<script>
+  var CFG = {customer: 'Your company', for: 'your engineering and research teams'};
+  var q = new URLSearchParams(location.search);
+  Object.keys(CFG).forEach(function(k){ if (q.get(k)) CFG[k] = q.get(k); });
+  document.querySelectorAll('[data-cfg]').forEach(function(el){ el.textContent = CFG[el.dataset.cfg]; });
+  if (!q.get('customer')) document.querySelectorAll('.cust').forEach(function(el){ el.remove(); });
+  document.title = q.get('customer') ? 'Databricks for ' + CFG.customer + ' — Real-time video' : 'Databricks — Real-time video';
+
+  function setPanel(btn, open){
+    var panel = btn.nextElementSibling;
+    btn.setAttribute('aria-expanded', String(open));
+    panel.style.maxHeight = open ? panel.scrollHeight + 40 + 'px' : null;
+  }
+  document.querySelectorAll('.toggle').forEach(function(btn){
+    btn.addEventListener('click', function(){ setPanel(btn, btn.getAttribute('aria-expanded') !== 'true'); });
+  });
+  var allOpen = false;
+  document.getElementById('expandAll').addEventListener('click', function(){
+    allOpen = !allOpen;
+    document.querySelectorAll('.toggle').forEach(function(btn){ setPanel(btn, allOpen); });
+    this.textContent = allOpen ? 'Collapse all details' : 'Expand all details';
+  });
+</script>
+
+</body>
+</html>
